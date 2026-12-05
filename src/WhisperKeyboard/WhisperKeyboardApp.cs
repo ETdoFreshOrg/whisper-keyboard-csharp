@@ -55,6 +55,7 @@ public class WhisperKeyboardApp : IDisposable
     // Tray icon (defined in App.axaml)
     private NativeMenuItem? _statusMenuItem;
     private NativeMenuItem? _toggleMenuItem;
+    private NativeMenuItem? _toggleRecordMenuItem;
     private NativeMenuItem? _pauseMenuItem;
 
     public WhisperKeyboardApp(IClassicDesktopStyleApplicationLifetime desktop)
@@ -114,8 +115,8 @@ public class WhisperKeyboardApp : IDisposable
         _recordingIndicator.OnCancelClicked += CancelTranscription;
         _recordingIndicator.OnSaveAudioClicked += SaveFailedAudio;
 
-        // Set long record button visibility based on config
-        _recordingIndicator.SetLongRecordButtonVisible(false);
+        // The listening bar's toggle record button, next to its own controls
+        _recordingIndicator.SetLongRecordButtonVisible(_config.ShowLongRecordButton);
 
         // Register global hotkeys
         RegisterHotkeys();
@@ -229,6 +230,11 @@ public class WhisperKeyboardApp : IDisposable
         _toggleMenuItem = new NativeMenuItem("Start Listening");
         _toggleMenuItem.Click += (s, e) => ToggleListening();
         menu.Items.Add(_toggleMenuItem);
+
+        // Second record button: no voice detection, runs until pressed again.
+        _toggleRecordMenuItem = new NativeMenuItem(ToggleRecordMenuHeader());
+        _toggleRecordMenuItem.Click += (s, e) => ToggleLongRecording();
+        menu.Items.Add(_toggleRecordMenuItem);
 
         _pauseMenuItem = new NativeMenuItem("Pause") { IsEnabled = false };
         _pauseMenuItem.Click += (s, e) =>
@@ -423,6 +429,10 @@ public class WhisperKeyboardApp : IDisposable
             {
                 _toggleMenuItem.Header = _isListening ? "Stop Listening" : "Start Listening";
             }
+            if (_toggleRecordMenuItem != null)
+            {
+                _toggleRecordMenuItem.Header = ToggleRecordMenuHeader();
+            }
             if (_pauseMenuItem != null)
             {
                 _pauseMenuItem.IsEnabled = _isListening;
@@ -450,7 +460,7 @@ public class WhisperKeyboardApp : IDisposable
     }
 
     private bool _showingTemporaryStatus;
-    // A push-to-talk or toggle recording is being thrown away (Escape, or a too-short
+    // A push-to-talk recording is being thrown away (Escape, or a too-short
     // tap). Stopping the buffer reports "speech ended", which would otherwise swap the
     // compact bar for the full "Listening..." bar for a moment before it hides.
     private bool _endingDiscardedRecording;
@@ -973,9 +983,17 @@ public class WhisperKeyboardApp : IDisposable
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Typed successfully");
     }
 
+    private string ToggleRecordMenuHeader()
+    {
+        var keys = HotkeyText.Describe(_config.LongRecordHotkey, OperatingSystem.IsMacOS());
+        var label = _isLongRecording ? "Stop Toggle Recording" : "Start Toggle Recording";
+        return keys == "" ? label : $"{label} ({keys})";
+    }
+
+    /// <summary>Toggle record's hotkey and buttons: start, or stop and transcribe.</summary>
     private void ToggleLongRecording()
     {
-        if (_isLongRecording)
+        if (ToggleRecord.OnPress(_isLongRecording) == ToggleRecord.Command.Stop)
             StopLongRecording();
         else
             StartLongRecording();
@@ -1027,8 +1045,12 @@ public class WhisperKeyboardApp : IDisposable
         Dispatcher.UIThread.Post(() =>
         {
             UpdateStatus("Toggle-to-Talk...");
-            _toggleToTalkIndicator.ShowRecording();
+            _toggleToTalkIndicator.ShowRecording(
+                ToggleRecord.RecordingStatus(_config.LongRecordHotkey, OperatingSystem.IsMacOS()));
+            if (!_toggleToTalkAutoStarted)
+                _recordingIndicator.SetLongRecordButtonActive(true);
         });
+        UpdateMenuState();
 
         // Monitor for timeout
         _ = Task.Run(async () =>
@@ -1073,6 +1095,7 @@ public class WhisperKeyboardApp : IDisposable
         });
 
         UpdateCancelArmed();
+        UpdateMenuState();
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Long recording stopped");
     }
 
@@ -1245,11 +1268,14 @@ public class WhisperKeyboardApp : IDisposable
         _isPushToTalking || (!_isLongRecording && _audioCapture.IsLongRecording
                              && _pttPostRollCts is { IsCancellationRequested: false });
 
-    /// <summary>Tell the key hook whether Escape should cancel right now.</summary>
+    /// <summary>
+    /// Tell the key hook whether Escape should cancel right now: only for push-to-talk.
+    /// A toggle recording leaves Escape to the focused app; its hotkey stops it.
+    /// </summary>
     private void UpdateCancelArmed()
     {
         if (_pushToTalkHook != null)
-            _pushToTalkHook.CancelArmed = IsPushToTalkRecording || _isLongRecording;
+            _pushToTalkHook.CancelArmed = ToggleRecord.EscapeCancels(IsPushToTalkRecording, _isLongRecording);
     }
 
     /// <summary>Stop the long-recording buffer and throw its audio away.</summary>
@@ -1261,8 +1287,9 @@ public class WhisperKeyboardApp : IDisposable
     }
 
     /// <summary>
-    /// Escape while recording: stop and discard the audio. Nothing is transcribed,
-    /// typed or submitted. The bar says "Cancelled" briefly.
+    /// Escape during push-to-talk: stop and discard the audio. Nothing is transcribed,
+    /// typed or submitted. The bar says "Cancelled" briefly. (Toggle-to-Talk never
+    /// arms Escape, so it isn't cancelled here.)
     /// </summary>
     private void CancelRecording()
     {
@@ -1286,34 +1313,6 @@ public class WhisperKeyboardApp : IDisposable
                 if (!_isPushToTalking && !_isLongRecording && !_isTranscribing && _lastFailedAudio == null)
                     StopListening();
             }));
-            return;
-        }
-
-        if (_isLongRecording)
-        {
-            _isLongRecording = false;
-            _longRecordingCts?.Cancel();
-            _longRecordingCts?.Dispose();
-            _longRecordingCts = null;
-            _endingDiscardedRecording = true;
-            DiscardLongRecording();
-            UpdateCancelArmed();
-            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Toggle-to-Talk cancelled (Escape) - audio discarded");
-            _ = Task.Delay(CancelledNoticeMs).ContinueWith(_ => Dispatcher.UIThread.Post(() => _endingDiscardedRecording = false));
-
-            UpdateStatus("Cancelled");
-            _toggleToTalkIndicator.ShowCancelled();
-            if (_toggleToTalkAutoStarted)
-            {
-                // Listening was only started for this recording: stop it again.
-                _toggleToTalkAutoStarted = false;
-                StopListening();
-            }
-            else
-            {
-                _recordingIndicator.ShowLongRecordingStopped();
-                _recordingIndicator.ShowCancelled(returnToListening: true);
-            }
             return;
         }
 
@@ -1355,7 +1354,7 @@ public class WhisperKeyboardApp : IDisposable
         // Update long record button visibility based on new settings
         Dispatcher.UIThread.Post(() =>
         {
-            _recordingIndicator.SetLongRecordButtonVisible(false);
+            _recordingIndicator.SetLongRecordButtonVisible(_config.ShowLongRecordButton);
 
             // Apply the pre-roll mic policy while idle: keep the mic warm when
             // enabled, release it when disabled.

@@ -3,7 +3,7 @@
         xmlns:local="using:WhisperKeyboard"
         x:Class="WhisperKeyboard.ToggleToTalkIndicator"
         Title="Toggle-to-Talk"
-        Width="280"
+        Width="380"
         Height="56"
         CanResize="False"
         ShowInTaskbar="False"
@@ -33,7 +33,8 @@
                 <TextBlock x:Name="StatusText"
                            Text="Toggle-to-Talk"
                            Foreground="#FF9696"
-                           FontSize="11"/>
+                           FontSize="11"
+                           TextTrimming="CharacterEllipsis"/>
                 <TextBlock x:Name="TimerText"
                            Text="0:00"
                            Foreground="#FFC8C8"
@@ -50,7 +51,7 @@
                     CornerRadius="16"
                     Padding="0"
                     Margin="0,0,4,0"
-                    ToolTip.Tip="Start/Stop">
+                    ToolTip.Tip="Stop and transcribe (Escape doesn't stop it)">
                 <Panel>
                     <Ellipse x:Name="StartIcon"
                              Width="12" Height="12"

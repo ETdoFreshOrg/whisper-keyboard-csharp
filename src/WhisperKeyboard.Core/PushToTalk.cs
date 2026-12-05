@@ -154,7 +154,7 @@ public sealed class CancelKeyFilter
     private bool _swallowing;
     private long _lastSwallowedMs;
 
-    /// <param name="cancelArmed">A push-to-talk or toggle-to-talk recording is running.</param>
+    /// <param name="cancelArmed">A push-to-talk recording (or its post-roll) is running.</param>
     /// <param name="nowMs">A monotonic clock in milliseconds.</param>
     public Decision KeyDown(bool cancelArmed, long nowMs)
     {

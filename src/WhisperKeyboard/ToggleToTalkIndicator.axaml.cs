@@ -76,7 +76,8 @@ public partial class ToggleToTalkIndicator : Window
         _savedPosition = ComputeDefaultPosition();
     }
 
-    public void ShowRecording()
+    /// <param name="status">What the bar says while recording, e.g. how to stop it.</param>
+    public void ShowRecording(string status = "Recording")
     {
         _isRecording = true;
         _recordingStart = DateTime.Now;
@@ -84,7 +85,7 @@ public partial class ToggleToTalkIndicator : Window
         _volumeIndex = 0;
         StartIcon.IsVisible = false;
         StopIcon.IsVisible = true;
-        StatusText.Text = "Recording";
+        StatusText.Text = status;
         UpdateTimerText();
         _timerTick.Start();
         EnsureVisible();
@@ -101,18 +102,6 @@ public partial class ToggleToTalkIndicator : Window
         {
             HideToOffScreen();
         }
-    }
-
-    /// <summary>Escape threw the recording away: say so briefly, then settle as stopped.</summary>
-    public async void ShowCancelled()
-    {
-        _isRecording = false;
-        _timerTick.Stop();
-        StartIcon.IsVisible = true;
-        StopIcon.IsVisible = false;
-        StatusText.Text = "Cancelled";
-        await System.Threading.Tasks.Task.Delay(800);
-        if (!_isRecording) ShowStopped();
     }
 
     public void SetPinned(bool pinned)

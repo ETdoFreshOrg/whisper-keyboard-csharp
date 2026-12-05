@@ -73,13 +73,18 @@ public class Config
     public List<string> WakeWords { get; set; } = new List<string> { "start listening" };
     public List<string> PauseWords { get; set; } = new List<string> { "stop listening" };
 
-    // Hotkey Settings (empty string = disabled). All off by default: these shortcuts
-    // aren't swallowed, so one that collides with an app shortcut (Cmd+Shift+R is
-    // Chrome's hard reload) would start hands-free typing whenever that app is used.
+    // Hotkey Settings (empty string = disabled). These shortcuts aren't swallowed, so
+    // one that collides with an app shortcut (Cmd+Shift+R is Chrome's hard reload)
+    // also fires whenever that app is used. Hands-free listening, pause and settings
+    // are off by default for that reason.
     public string ToggleRecordingHotkey { get; set; } = "";
     public string PauseResumeHotkey { get; set; } = "";
     public string OpenSettingsHotkey { get; set; } = "";
-    public string LongRecordHotkey { get; set; } = "";
+    // Toggle record (Toggle-to-Talk): press to start, press again to stop. No common
+    // app binds Ctrl+Option+R / Ctrl+Alt+R. Only new configs get it: a saved value,
+    // including an empty one, is kept.
+    public string LongRecordHotkey { get; set; } = DefaultToggleRecordHotkey;
+    public static string DefaultToggleRecordHotkey => OperatingSystem.IsWindows() ? "Ctrl+Alt+R" : "Ctrl+Option+R";
 
     // Long Recording Settings
     public bool ShowLongRecordButton { get; set; } = true;
@@ -98,8 +103,9 @@ public class Config
     // empty = off. May contain PushToTalkKeys plus an extra key: if these keys are
     // held at any point during a press, the press doesn't submit.
     public string PushToTalkNoEnterKeys { get; set; } = "RightShift+RightOption+RightCommand";
-    // Escape while either set is held (or during toggle-to-talk) cancels the
-    // recording: nothing is transcribed or typed, and the Escape is swallowed.
+    // Escape while either set is held cancels the recording: nothing is transcribed
+    // or typed, and the Escape is swallowed. (Toggle-to-Talk ignores Escape and lets
+    // it through; only its hotkey or button stops it.)
     // Releasing the keys sooner than this discards the clip (an accidental tap).
     public double PushToTalkMinHoldSeconds { get; set; } = 0.3;
 

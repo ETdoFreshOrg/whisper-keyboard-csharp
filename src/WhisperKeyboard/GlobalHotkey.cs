@@ -640,6 +640,13 @@ internal class MacOSGlobalHotkey : IGlobalHotkeyImpl
             return eventRef;
         }
 
+        // Key repeats (field 8 = kCGKeyboardEventAutorepeat) don't fire hotkeys, as with
+        // MOD_NOREPEAT on Windows: holding a toggle hotkey would start and stop it.
+        if (CGEventGetIntegerValueField(eventRef, 8) != 0)
+        {
+            return eventRef;
+        }
+
         // Get the key code (field 9 = kCGKeyboardEventKeycode)
         var keyCode = (uint)CGEventGetIntegerValueField(eventRef, 9);
         var flags = CGEventGetFlags(eventRef);
@@ -815,8 +822,8 @@ public interface IPushToTalkHook : IDisposable
     /// <summary>Escape was pressed while <see cref="CancelArmed"/>; the recording should be thrown away.</summary>
     event Action? Cancelled;
     /// <summary>
-    /// Set by the app while a recording can be cancelled (push-to-talk, its post-roll,
-    /// toggle-to-talk). Escape is only intercepted while this is true.
+    /// Set by the app while a recording can be cancelled (push-to-talk and its
+    /// post-roll; never Toggle-to-Talk). Escape is only intercepted while this is true.
     /// </summary>
     bool CancelArmed { get; set; }
 }

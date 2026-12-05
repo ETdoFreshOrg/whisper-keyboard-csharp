@@ -103,7 +103,7 @@ public class PushToTalkCancelTests
     }
 
     [Fact]
-    public void No_global_hotkey_is_on_by_default()
+    public void Only_toggle_record_has_a_global_hotkey_by_default()
     {
         // In particular no hands-free toggle: Cmd/Ctrl+Shift+R is the browser's hard
         // reload, and a reload would start typing whatever the mic hears.
@@ -111,7 +111,7 @@ public class PushToTalkCancelTests
         Assert.Equal("", config.ToggleRecordingHotkey);
         Assert.Equal("", config.PauseResumeHotkey);
         Assert.Equal("", config.OpenSettingsHotkey);
-        Assert.Equal("", config.LongRecordHotkey);
+        Assert.Equal(OperatingSystem.IsWindows() ? "Ctrl+Alt+R" : "Ctrl+Option+R", config.LongRecordHotkey);
     }
 
     [Fact]
