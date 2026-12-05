@@ -47,6 +47,14 @@ dotnet run
 4. **Speak**: Talk naturally - the app detects when you start and stop speaking
 5. **Text appears**: Your transcribed text is typed into the active window
 
+### Restart
+
+Hotkey changes (and a few other settings) take effect after a restart. Tray →
+**Restart** quits the app cleanly and starts it again the same way it was started:
+through its login item (launchd agent) if that's how it's running, otherwise through
+Finder/LaunchServices. Saved settings are kept; unsaved edits in an open Settings
+window are dropped, as with Quit.
+
 ## Default Hotkeys
 
 | Action | Shortcut |

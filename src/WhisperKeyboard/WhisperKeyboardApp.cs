@@ -256,6 +256,11 @@ public class WhisperKeyboardApp : IDisposable
 
         menu.Items.Add(new NativeMenuItemSeparator());
 
+        // Quits and starts again, e.g. so changed hotkeys take effect.
+        var restartItem = new NativeMenuItem("Restart");
+        restartItem.Click += (s, e) => Restart();
+        menu.Items.Add(restartItem);
+
         var quitItem = new NativeMenuItem("Quit");
         quitItem.Click += (s, e) => Quit();
         menu.Items.Add(quitItem);
@@ -1376,6 +1381,23 @@ public class WhisperKeyboardApp : IDisposable
         {
             desktop.Shutdown();
         }
+    }
+
+    /// <summary>
+    /// Quits cleanly and starts one new instance the same way this one was started.
+    /// Settings are already on disk (Settings saves them when you press Save), so
+    /// nothing needs flushing; unsaved edits in an open Settings window are dropped,
+    /// as on Quit. If the relaunch helper can't be started, the app keeps running.
+    /// </summary>
+    public void Restart()
+    {
+        Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Restart requested");
+        if (!AppRelauncher.TryStart(out var error))
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Restart cancelled, couldn't start the relauncher: {error}");
+            return;
+        }
+        Quit();
     }
 
     public void Dispose()
