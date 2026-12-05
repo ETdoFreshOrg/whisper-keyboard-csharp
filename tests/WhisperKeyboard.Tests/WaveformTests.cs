@@ -37,6 +37,16 @@ public class WaveformTests
     }
 
     [AvaloniaFact]
+    public void Toggle_to_talk_bar_shows_how_to_stop()
+    {
+        var indicator = new ToggleToTalkIndicator();
+        indicator.ShowRecording("Recording — press ⌃⌥R to stop");
+        Assert.Equal("Recording — press ⌃⌥R to stop", indicator.StatusText.Text);
+        indicator.ShowStopped();
+        Assert.Equal("Toggle-to-Talk", indicator.StatusText.Text);
+    }
+
+    [AvaloniaFact]
     public void Toggle_to_talk_waveform_stops_redrawing_once_hidden()
     {
         var indicator = new ToggleToTalkIndicator();

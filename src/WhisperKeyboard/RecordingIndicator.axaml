@@ -54,7 +54,7 @@
                         BorderThickness="0"
                         CornerRadius="16"
                         Padding="0"
-                        ToolTip.Tip="Long Recording"
+                        ToolTip.Tip="Toggle record: no auto-stop on silence; press again to stop"
                         IsVisible="False">
                     <Panel>
                         <!-- Record Icon (red circle) -->

@@ -57,11 +57,27 @@ dotnet run
 | Toggle Recording (hands-free) | None. Set one in Settings → Hotkeys if you want it |
 | Pause/Resume | None |
 | Open Settings | None |
-| Toggle-to-Talk | None |
+| Toggle-to-Talk (toggle record: no auto-stop; press again to stop) | `Ctrl+Option+R` (`Ctrl+Alt+R` on Windows) |
 
 The hands-free toggle has no default shortcut on purpose: a common choice like
 Ctrl/Cmd+Shift+R is also the browser's hard reload, so reloading a page would start
 typing whatever the mic hears.
+
+### Toggle-to-Talk (toggle record)
+
+Two ways to record without holding keys:
+
+- **Hands-free listening** (tray → Start Listening): voice activity detection types
+  each utterance after a pause and keeps listening.
+- **Toggle-to-Talk** (tray → Start Toggle Recording, the record button on the
+  listening bar, or `Ctrl+Option+R`): records everything until you press the same
+  hotkey or click the button again, then transcribes and types it once. Silence
+  never stops it. Escape doesn't stop or cancel it either: Escape goes to the app
+  you're using as usual. The bar reads "Recording — press ⌃⌥R to stop". It still
+  stops by itself after the maximum duration in Settings (30 min by default).
+
+The `Ctrl+Option+R` default only applies to new installs; a saved hotkey (or a
+saved "none") is kept.
 
 ## Tray Icon States
 
@@ -131,7 +147,7 @@ The second set can be the first plus one more key. Recording starts as soon as t
 
 Push-to-talk taps shorter than 0.3 s are discarded (`PushToTalkMinHoldSeconds`).
 
-Press **Escape** while holding the keys to cancel: the recording is thrown away, nothing is typed and Enter isn't pressed. The bar shows "Cancelled". Escape also cancels during the short post-roll after release and during toggle-to-talk. That Escape is swallowed, so it doesn't also close a dialog or fire a shortcut in the app you're in (on macOS this needs the Accessibility permission; without it Escape still cancels but the app sees it too). Release the keys and press them again to record anew. When nothing is recording, Escape works as usual.
+Press **Escape** while holding the keys to cancel: the recording is thrown away, nothing is typed and Enter isn't pressed. The bar shows "Cancelled". Escape also cancels during the short post-roll after release. That Escape is swallowed, so it doesn't also close a dialog or fire a shortcut in the app you're in (on macOS this needs the Accessibility permission; without it Escape still cancels but the app sees it too). Release the keys and press them again to record anew. When nothing is recording, Escape works as usual.
 
 For tests, set `WHISPER_KEYBOARD_TRANSCRIBE_FIXTURE=some text` and every clip "transcribes" to that text without calling any backend. Unit tests: `dotnet test`.
 

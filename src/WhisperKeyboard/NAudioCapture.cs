@@ -416,19 +416,16 @@ public class NAudioCapture : IAudioCapture
                     // Still recording after speech (trailing silence)
                     _audioBuffer.Add(chunk);
 
-                    // In long recording mode, don't auto-finalize on silence
-                    if (!_isLongRecording)
+                    // Silence ends the utterance after the timeout plus post-roll,
+                    // but never a toggle or push-to-talk (long) recording.
+                    var silenceDuration = (DateTime.Now - _lastSpeechTime).TotalSeconds;
+                    if (ToggleRecord.SilenceEndsRecording(_isLongRecording, silenceDuration,
+                            _config.MaxSilenceDuration, _config.PostRollSeconds))
                     {
-                        var silenceDuration = (DateTime.Now - _lastSpeechTime).TotalSeconds;
-                        // Post-roll keeps recording a bit past the silence timeout.
                         var finalizeAfter = _config.MaxSilenceDuration + Math.Max(0, _config.PostRollSeconds);
-
-                        if (silenceDuration > finalizeAfter)
-                        {
-                            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Silence timeout ({silenceDuration:F2}s > {finalizeAfter:F2}s). Finalizing...");
-                            // End of speech detected
-                            FinalizeAudio();
-                        }
+                        Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Silence timeout ({silenceDuration:F2}s > {finalizeAfter:F2}s). Finalizing...");
+                        // End of speech detected
+                        FinalizeAudio();
                     }
                 }
             }

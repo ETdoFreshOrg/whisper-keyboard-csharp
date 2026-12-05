@@ -659,6 +659,16 @@ public partial class RecordingIndicator : Window
         LongRecordButton.IsVisible = visible;
     }
 
+    /// <summary>
+    /// The toggle record button's icon: a stop square while a toggle recording runs
+    /// (it has its own bar), the record dot otherwise.
+    /// </summary>
+    public void SetLongRecordButtonActive(bool active)
+    {
+        LongRecordIcon.IsVisible = !active;
+        LongRecordStopIcon.IsVisible = active;
+    }
+
     public void ShowLongRecording()
     {
         _isLongRecording = true;
